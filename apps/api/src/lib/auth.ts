@@ -9,8 +9,15 @@ import {
 } from '@manhaj/db';
 import { betterAuthUser, betterAuthAccount, betterAuthSession, betterAuthVerification } from '@manhaj/db/schema';
 
+const baseURL = process.env.BETTER_AUTH_URL || 'https://manhaj-api-five.vercel.app';
+const webURL = process.env.MANHAJ_WEB_ORIGIN ? new URL(process.env.MANHAJ_WEB_ORIGIN) : undefined;
+if (webURL && (!['http:', 'https:'].includes(webURL.protocol) || webURL.hostname.includes('*') ||
+    webURL.username || webURL.password || webURL.pathname !== '/' || webURL.search || webURL.hash)) {
+  throw new Error('MANHAJ_WEB_ORIGIN must be one exact HTTP or HTTPS origin.');
+}
+
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL  || 'https://manhaj-api-five.vercel.app',
+  baseURL,
   secret: process.env.BETTER_AUTH_SECRET || 'manhaj-better-auth-secret-key-12345',
   database: drizzleAdapter(getDb(), {
     provider: 'pg',
@@ -61,6 +68,7 @@ export const auth = betterAuth({
     expo(),
   ],
   trustedOrigins: [
+    ...(webURL ? [webURL.origin] : []),
     'http://localhost:5173',
     'https://manhaj-api-five.vercel.app',
     'https://manhaj-dashboard.vercel.app',
